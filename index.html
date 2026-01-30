@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Pertarungan Matematika Tambang</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: linear-gradient(#9fd8ff, #b6f3b6);
+  text-align: center;
+  margin: 0;
+}
+
+/* ===== UI ===== */
+h1 { margin-top: 10px; }
+
+#hud {
+  display: flex;
+  justify-content: space-around;
+  font-size: 20px;
+  font-weight: bold;
+}
+
+.turn {
+  color: darkred;
+}
+
+/* ===== ARENA ===== */
+#arena {
+  margin: 20px auto;
+  width: 90%;
+  max-width: 700px;
+  height: 200px;
+  background: #7ccf7a;
+  border-radius: 20px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Karakter */
+.character {
+  position: absolute;
+  bottom: 20px;
+  font-size: 48px;
+  transition: transform 0.4s;
+}
+
+#p1 { left: 10px; }
+#p2 { right: 10px; }
+
+/* Rope */
+#rope {
+  position: absolute;
+  top: 95px;
+  left: 50px;
+  right: 50px;
+  height: 6px;
+  background: saddlebrown;
+}
+
+/* Flag */
+#flag {
+  position: absolute;
+  top: 70px;
+  left: 45%;
+  font-size: 32px;
+  transition: left 0.5s ease-out;
+}
+
+/* animasi tarik */
+.pull-left { transform: translateX(-10px) scale(1.05); }
+.pull-right { transform: translateX(10px) scale(1.05); }
+
+/* ===== PANEL SOAL ===== */
+#questionBox {
+  font-size: 26px;
+  margin-top: 10px;
+}
+
+#answer {
+  font-size: 24px;
+  width: 120px;
+  padding: 8px;
+}
+
+/* keypad touchscreen */
+#keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 90px);
+  gap: 10px;
+  justify-content: center;
+  margin: 15px auto;
+}
+
+#keypad button {
+  font-size: 22px;
+  padding: 18px;
+  border-radius: 12px;
+}
+
+/* submit */
+#submitBtn {
+  padding: 15px 40px;
+  font-size: 22px;
+  margin-top: 10px;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>Pertarungan Matematika Tambang</h1>
+
+<div id="hud">
+  <div>Player 1: <span id="score1">0</span></div>
+  <div class="turn" id="turnInfo">Giliran: Player 1</div>
+  <div>Player 2: <span id="score2">0</span></div>
+</div>
+
+<!-- ARENA -->
+<div id="arena">
+  <div id="p1" class="character">👦</div>
+  <div id="rope"></div>
+  <div id="flag">🚩</div>
+  <div id="p2" class="character">👧</div>
+</div>
+
+<!-- SOAL -->
+<div id="questionBox"></div>
+<input id="answer" type="number" readonly />
+
+<!-- keypad -->
+<div id="keypad"></div>
+
+<button id="submitBtn">Tarik!</button>
+
+<script>
+let a, b;
+let turn = 1;
+let score1 = 0;
+let score2 = 0;
+
+let flagPos = 45; // %
+const STEP = 5;
+
+// ===== soal =====
+function newQuestion() {
+  a = rand();
+  b = rand();
+  document.getElementById("questionBox").innerText =
+    `Berapa ${a} × ${b} ?`;
+  document.getElementById("answer").value = "";
+}
+
+function rand() {
+  return Math.floor(Math.random() * 10) + 1;
+}
+
+// ===== keypad =====
+const keypad = document.getElementById("keypad");
+for (let i = 1; i <= 9; i++) makeKey(i);
+makeKey(0);
+
+function makeKey(n) {
+  const btn = document.createElement("button");
+  btn.textContent = n;
+  btn.onclick = () => {
+    document.getElementById("answer").value += n;
+  };
+  keypad.appendChild(btn);
+}
+
+// ===== submit =====
+document.getElementById("submitBtn").onclick = submitAnswer;
+
+function submitAnswer() {
+  const ans = Number(document.getElementById("answer").value);
+  const correct = a * b;
+
+  if (!ans) return;
+
+  if (ans === correct) {
+    moveFlag(turn === 1 ? -STEP : STEP);
+    addScore(turn, 10);
+    animatePull(turn);
+  } else {
+    moveFlag(turn === 1 ? STEP : -STEP);
+  }
+
+  checkWin();
+  switchTurn();
+  newQuestion();
+}
+
+// ===== animasi =====
+function animatePull(player) {
+  const el = document.getElementById(player === 1 ? "p1" : "p2");
+  el.classList.add(player === 1 ? "pull-left" : "pull-right");
+  setTimeout(() => el.classList.remove("pull-left","pull-right"), 300);
+}
+
+// ===== move =====
+function moveFlag(delta) {
+  flagPos += delta;
+  document.getElementById("flag").style.left = flagPos + "%";
+}
+
+function addScore(player, val) {
+  if (player === 1) {
+    score1 += val;
+    document.getElementById("score1").innerText = score1;
+  } else {
+    score2 += val;
+    document.getElementById("score2").innerText = score2;
+  }
+}
+
+// ===== win =====
+function checkWin() {
+  if (flagPos <= 10) {
+    alert("🏆 Player 1 Menang!");
+    resetGame();
+  }
+  if (flagPos >= 80) {
+    alert("🏆 Player 2 Menang!");
+    resetGame();
+  }
+}
+
+function resetGame() {
+  flagPos = 45;
+  score1 = 0;
+  score2 = 0;
+  document.getElementById("score1").innerText = 0;
+  document.getElementById("score2").innerText = 0;
+}
+
+// ===== turn =====
+function switchTurn() {
+  turn = turn === 1 ? 2 : 1;
+  document.getElementById("turnInfo").innerText =
+    `Giliran: Player ${turn}`;
+}
+
+newQuestion();
+</script>
+
+</body>
+</html>
